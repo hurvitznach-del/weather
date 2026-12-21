@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מזג אוויר</title>
+<meta name="claude:search" content="אפליקציית מזג אוויר בעברית עם שלוש ערים קבועות – צפת, ירושלים ולוד – וחיפוש של כל עיר בעולם. מציגה טמפרטורה נוכחית, תחושה, לחות ורוח ותחזית לחמישה ימים על רקע שמיים כחולים. דומה לאפליקציית מזג אוויר בטלפון.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky1:light-dark(#2f8fe8,#0d1b3a);--sky2:light-dark(#7cc4ff,#1d3566);--bg:light-dark(#f3f8fd,#0a1428);--card:light-dark(#fff,#13213f);--ink:light-dark(#0e2340,#e8f0ff);--mute:light-dark(#5a6f8c,#9fb2d4);--sun:#ffc83d;--line:light-dark(#dfe8f3,#243559)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:linear-gradient(170deg,var(--sky1),var(--sky2));color:#fff;padding:18px 16px 56px;position:relative;overflow:hidden}
+.wrap{max-width:720px;margin:0 auto;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:20px;font-weight:500;margin:0;opacity:.95}
+.ref{background:rgba(255,255,255,.18);border:0;border-radius:22px;min-height:44px;padding:0 16px;color:#fff;cursor:pointer}
+.ref:focus-visible,.chip:focus-visible,.sb button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 12px}
+.chip{border:0;border-radius:24px;min-height:44px;padding:0 20px;background:rgba(255,255,255,.2);color:#fff;font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:#fff;color:#14508f}
+.sb{display:flex;gap:8px}
+.sb input{flex:1;min-height:48px;border:0;border-radius:14px;padding:0 16px;font-size:16px;background:rgba(255,255,255,.95);color:#0e2340}
+.sb button{min-height:48px;border:0;border-radius:14px;padding:0 20px;background:var(--sun);color:#3a2600;font-weight:700;cursor:pointer}
+.now{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin-top:28px}
+.place{font-size:clamp(30px,8vw,46px);font-weight:700;line-height:1.05;margin:0}
+.country{opacity:.85;margin-top:4px}
+.temp{font-size:clamp(72px,22vw,120px);font-weight:300;line-height:1;margin-top:12px;letter-spacing:-3px}
+.cond{font-size:20px;font-weight:500}
+.hl{opacity:.9;margin-top:2px}
+.big svg{width:clamp(120px,34vw,190px);height:auto;filter:drop-shadow(0 8px 20px rgba(0,0,0,.18))}
+.status{margin-top:14px;font-size:14px;opacity:.92;min-height:21px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-inline-end:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div class="top"><h1>מזג אוויר</h1><button class="ref" id="ref" type="button">רענון</button></div>
+  <div class="chips" id="chips"></div>
+  <form class="sb" id="sf" role="search">
+   <input id="q" type="search" placeholder="חיפוש עיר בכל העולם…" aria-label="חיפוש עיר" autocomplete="off">
+   <button type="submit">חפש</button>
+  </form>
+  <div class="now">
+   <div>
+    <h2 class="place" id="place">לוד</h2>
+    <div class="country" id="country">ישראל</div>
+    <div class="temp" id="temp">--°</div>
+    <div class="cond" id="cond">&nbsp;</div>
+    <div class="hl" id="hl">&nbsp;</div>
+   </div>
+   <div class="big" id="big"></div>
+  </div>
+  <div class="status" id="st" aria-live="polite"></div>
+ </div>
+</header>
+
+<style>
+main{max-width:720px;margin:-36px auto 0;padding:0 16px 32px;position:relative}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 6px 24px rgba(10,40,90,.1);margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:16px;font-weight:500;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.stats b{display:block;font-size:24px;font-weight:700}
+.stats span{font-size:13px;color:var(--mute)}
+.day{display:grid;grid-template-columns:4.5em 36px 2.6em minmax(0,1fr) 2.6em;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-of-type{border-top:0}
+.day svg{width:36px;height:36px}
+.dn{font-weight:500}.dn small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.lo{color:var(--mute);text-align:center}.hi{font-weight:700;text-align:center}
+.bar{height:8px;border-radius:4px;background:var(--line);position:relative}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(to left,#ff9b3d,#ffd23d,#5cc2ff)}
+.src{font-size:13px;color:var(--mute)}
+.src a{color:inherit}
+.empty{color:var(--mute);text-align:center;padding:20px 0}
+</style>
+<main>
+ <section class="card"><h3>עכשיו</h3><div class="stats" id="stats"><div><b>--</b><span>מרגיש כמו</span></div><div><b>--</b><span>לחות</span></div><div><b>--</b><span>רוח</span></div></div></section>
+ <section class="card"><h3>תחזית ל־5 ימים</h3><div id="days"><div class="empty">טוען תחזית…</div></div></section>
+ <p class="src" id="src">נתונים: Open-Meteo</p>
+</main>
+
+<script>
+{
+const CITIES=[{he:'צפת',lat:32.9646,lon:35.496,country:'ישראל'},{he:'ירושלים',lat:31.7683,lon:35.2137,country:'ישראל'},{he:'לוד',lat:31.951,lon:34.8881,country:'ישראל'}];
+const DEF=CITIES[2];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cur=DEF,busy=0;
+const IC={
+sun:'<circle cx="50" cy="50" r="20" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="6" stroke-linecap="round"><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20 20l8 8M72 72l8 8M80 20l-8 8M28 72l-8 8"/></g>',
+partly:'<circle cx="38" cy="38" r="17" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="5" stroke-linecap="round"><path d="M38 6v9M6 38h9M15 15l6 6M61 15l-6 6"/></g><path d="M30 82h46a16 16 0 0 0 0-32 22 22 0 0 0-42 6 13 13 0 0 0-4 26z" fill="#fff" stroke="#d4e3f3" stroke-width="2"/>',
+cloud:'<path d="M24 78h52a18 18 0 0 0 0-36 24 24 0 0 0-46 6 15 15 0 0 0-6 30z" fill="#eef4fb" stroke="#c9d8ea" stroke-width="2"/>',
+rain:'<path d="M24 62h52a18 18 0 0 0 0-36 24 24 0 0 0-46 6 15 15 0 0 0-6 30z" fill="#dfe9f5" stroke="#b9cce2" stroke-width="2"/><g stroke="#3c9cf0" stroke-width="5" stroke-linecap="round"><path d="M34 72l-4 12M52 72l-4 12M70 72l-4 12"/></g>',
+storm:'<path d="M24 60h52a18 18 0 0 0 0-36 24 24 0 0 0-46 6 15 15 0 0 0-6 30z" fill="#b9c6d8" stroke="#94a6bf" stroke-width="2"/><path d="M54 62l-14 18h12l-6 16 18-22H52l6-12z" fill="#ffc83d"/>',
+snow:'<path d="M24 62h52a18 18 0 0 0 0-36 24 24 0 0 0-46 6 15 15 0 0 0-6 30z" fill="#eef4fb" stroke="#c9d8ea" stroke-width="2"/><g fill="#9fd0ff"><circle cx="34" cy="78" r="5"/><circle cx="52" cy="86" r="5"/><circle cx="70" cy="78" r="5"/></g>',
+fog:'<path d="M24 54h52a18 18 0 0 0 0-36 24 24 0 0 0-46 6 15 15 0 0 0-6 30z" fill="#eef4fb" stroke="#c9d8ea" stroke-width="2"/><g stroke="#c9d8ea" stroke-width="6" stroke-linecap="round"><path d="M18 68h64M26 82h50"/></g>',
+night:'<path d="M62 14a34 34 0 1 0 26 52A28 28 0 0 1 62 14z" fill="#ffe08a"/>'
+};
+const icon=k=>'<svg viewBox="0 0 100 100" aria-hidden="true">'+(IC[k]||IC.cloud)+'</svg>';
+function wmo(c,day=1){
+ if(c===0)return[day?'sun':'night','בהיר'];
+ if(c<=2)return[day?'partly':'night',c===1?'בהיר ברובו':'מעונן חלקית'];
+ if(c===3)return['cloud','מעונן'];
+ if(c===45||c===48)return['fog','ערפל'];
+ if(c>=51&&c<=57)return['rain','טפטוף'];
+ if((c>=61&&c<=67)||(c>=80&&c<=82))return['rain',c>=65&&c<80||c===82?'גשם חזק':'גשם'];
+ if((c>=71&&c<=77)||c===85||c===86)return['snow','שלג'];
+ if(c>=95)return['storm','סופת רעמים'];
+ return['cloud','מעונן'];
+}
+function chips(){$('chips').innerHTML=CITIES.map((c,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${c===cur}">${c.he}</button>`).join('')}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)load(CITIES[b.dataset.i])});
+$('sf').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value.trim();if(v){search(v);$('q').blur()}});
+$('ref').addEventListener('click',()=>load(cur));
+const status=h=>$('st').innerHTML=h;
+async function search(q){
+ status('<span class="spin"></span>מחפש עיר…');
+ try{
+  const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&name='+encodeURIComponent(q));
+  const j=await r.json();const g=j.results&&j.results[0];
+  if(!g){status('לא מצאתי עיר בשם הזה. נסה שם אחר או באנגלית.');return}
+  load({he:g.name,lat:g.latitude,lon:g.longitude,country:[g.admin1,g.country].filter(Boolean).join(', ')});
+ }catch(e){status('אין חיבור לשירות. בדוק את האינטרנט ונסה שוב.')}
+}
+async function load(c){
+ cur=c;chips();const my=++busy;
+ $('place').textContent=c.he;$('country').textContent=c.country||'';
+ status('<span class="spin"></span>טוען…');
+ try{
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5&wind_speed_unit=kmh`;
+  const d=await (await fetch(u)).json();if(my!==busy)return;
+  const n=d.current,[ik,txt]=wmo(n.weather_code,n.is_day);
+  $('temp').textContent=Math.round(n.temperature_2m)+'°';
+  $('cond').textContent=txt;$('big').innerHTML=icon(ik);
+  const D=d.daily;
+  $('hl').textContent=`מקס׳ ${Math.round(D.temperature_2m_max[0])}° · מינ׳ ${Math.round(D.temperature_2m_min[0])}°`;
+  $('stats').innerHTML=[[Math.round(n.apparent_temperature)+'°','מרגיש כמו'],[Math.round(n.relative_humidity_2m)+'%','לחות'],[Math.round(n.wind_speed_10m)+' קמ״ש','רוח']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  const days=D.time.map((t,i)=>({day:new Date(t+'T12:00').toLocaleDateString('he-IL',{weekday:'long'}),hi:D.temperature_2m_max[i],lo:D.temperature_2m_min[i],rain:D.precipitation_probability_max[i],icon:wmo(D.weather_code[i])[0]}));
+  const mn=Math.min(...days.map(x=>x.lo)),mx=Math.max(...days.map(x=>x.hi)),r=Math.max(1,mx-mn);
+  $('days').innerHTML=days.map((x,i)=>`<div class="day"><div class="dn">${i?esc(x.day):'היום'}${x.rain?`<small>${Math.round(x.rain)}% גשם</small>`:''}</div>${icon(x.icon)}<div class="lo">${Math.round(x.lo)}°</div><div class="bar"><i style="right:${(x.lo-mn)/r*100}%;left:${100-(x.hi-mn)/r*100}%"></i></div><div class="hi">${Math.round(x.hi)}°</div></div>`).join('');
+  $('src').innerHTML=`עודכן: ${esc(n.time.slice(11))} (שעון מקומי בעיר) · נתונים: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`;
+  status('');
+ }catch(e){if(my===busy)status('אין חיבור לשירות. בדוק את האינטרנט ולחץ רענון.')}
+}
+load(DEF);
+}
+</script>
+</body>
+</html>
